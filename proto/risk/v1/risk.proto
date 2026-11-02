@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package risk.v1;
+
+option go_package = "github.com/tensorGT/verdict/proto/risk/v1;riskv1";
+
+service RiskService {
+  rpc VerifyEvent (VerifyEventRequest) returns (VerifyEventResponse);
+}
+
+message VerifyEventRequest {
+  string request_id = 1;
+  string email = 2;
+  string external_user_id = 3;
+  string action = 4;
+}
+
+message VerifyEventResponse {
+  string request_id = 1;
+  string visitor_id = 2;
+  double confidence = 3;
+  int32 risk_score = 4;
+  string verdict = 5;
+}
