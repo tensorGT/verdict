@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdict App — Signup, Login &amp; Free Trial</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; background: #0b0f17; color: #e5e7eb; }
+    nav { display: flex; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid #1f2937; }
+    nav a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    nav a.active { color: #fff; border-bottom: 2px solid #3b82f6; padding-bottom: 0.25rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 1.25rem; }
+    label { display: block; font-size: 0.85rem; color: #9ca3af; margin-top: 0.65rem; }
+    input[type=email], input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #f9fafb; }
+    button { margin-top: 1rem; padding: 0.6rem 1rem; border-radius: 6px; border: none; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; width: 100%; }
+    button.secondary { background: #374151; }
+    button:hover { opacity: 0.92; }
+    .status { padding: 0.75rem 1rem; border-radius: 8px; margin-top: 1rem; font-weight: 600; }
+    .ok { background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; }
+    .warn { background: #451a03; border: 1px solid #f59e0b; color: #fde68a; }
+    .bad { background: #450a0a; border: 1px solid #ef4444; color: #fecaca; }
+    pre { background: #030712; border: 1px solid #1f2937; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; color: #93c5fd; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/app/signup.html" class="active">Signup &amp; Free Trial</a>
+    <a href="/app/admin.html">Admin Dashboard</a>
+    <a href="/demo/">SDK Playground</a>
+  </nav>
+
+  <h1>SaaS Test App (Protected by Verdict)</h1>
+  <p style="color:#9ca3af;">Try creating multiple accounts, using <code>+alias@gmail.com</code>, disposable emails, or clearing browser storage to test anti-abuse rules.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Create Account + Free Trial</h3>
+      <label>Email</label>
+      <input id="suEmail" type="email" placeholder="alice@gmail.com" />
+      <label>Password</label>
+      <input id="suPass" type="password" value="password123" />
+      <label style="display:flex; align-items:center; gap:0.5rem; color:#e5e7eb;">
+        <input id="suTrial" type="checkbox" checked /> Request 14-Day Free Trial
+      </label>
+      <button id="btnSignup">Sign Up</button>
+      <button id="btnClearStorage" class="secondary">Simulate "Clear Cookies/Storage"</button>
+    </div>
+
+    <div class="card">
+      <h3>Login</h3>
+      <label>Email</label>
+      <input id="liEmail" type="email" placeholder="alice@gmail.com" />
+      <label>Password</label>
+      <input id="liPass" type="password" value="password123" />
+      <button id="btnLogin">Log In</button>
+    </div>
+
+    <div class="card">
+      <h3>On-Demand Free Trial Claim</h3>
+      <label>Account Email</label>
+      <input id="trEmail" type="email" placeholder="alice+2@gmail.com" />
+      <button id="btnClaimTrial">Claim Free Trial</button>
+    </div>
+  </div>
+
+  <div id="resultBanner"></div>
+  <pre id="resultJson">Submit any form above to see the live risk evaluation...</pre>
+
+  <script src="/sdk/verdict.js"></script>
+  <script>
+    function showResult(title, cls, data) {
+      const b = document.getElementById("resultBanner");
+      b.className = "status " + cls;
+      b.textContent = title;
+      document.getElementById("resultJson").textContent = JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById("btnClearStorage").onclick = () => {
+      localStorage.removeItem("_vdc_pid");
+      document.cookie = "_vdc_pid=; Max-Age=0; path=/";
+      indexedDB.deleteDatabase("verdict_fp");
+      showResult("Cleared localStorage, Cookie, and IndexedDB — now try signing up again!", "warn", {});
+    };
+
+    document.getElementById("btnSignup").onclick = async () => {
+      const fp = await window.VerdictSDK.collect("");
+      const res = await fetch("/v1/app/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          request_id: fp.request_id,
+          email: document.getElementById("suEmail").value,
+          password: document.getElementById("suPass").value,
+          want_trial: document.getElementById("suTrial").checked
+        })
+      });
+      const data = await res.json();
+      if (!data.account_created) {
+        showResult(`BLOCKED: Account rejected (verdict=${data.risk_evaluation?.decision?.verdict}, score=${data.risk_evaluation?.decision?.risk_score})`, "bad", data);
+      } else if (!data.trial_granted && document.getElementById("suTrial").checked) {
+        showResult(`ACCOUNT CREATED, TRIAL STRIPPED (verdict=${data.risk_evaluation?.decision?.verdict}, score=${data.risk_evaluation?.decision?.risk_score})`, "warn", data);
+      } else {
+        showResult(`SUCCESS: Account created & Free Trial granted! (score=${data.risk_evaluation?.decision?.risk_score})`, "ok", data);
+      }
+    };
+
+    document.getElementById("btnLogin").onclick = async () => {
+      const fp = await window.VerdictSDK.collect("");
+      const res = await fetch("/v1/app/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          request_id: fp.request_id,
+          email: document.getElementById("liEmail").value,
+          password: document.getElementById("liPass").value
+        })
+      });
+      const data = await res.json();
+      showResult(res.ok ? "Logged in!" : ("Login failed: " + data.error), res.ok ? "ok" : "bad", data);
+    };
+
+    document.getElementById("btnClaimTrial").onclick = async () => {
+      const fp = await window.VerdictSDK.collect("");
+      const res = await fetch("/v1/app/claim-trial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          request_id: fp.request_id,
+          email: document.getElementById("trEmail").value
+        })
+      });
+      const data = await res.json();
+      showResult(data.trial_granted ? "Free Trial Granted!" : `Free Trial Denied (${data.risk_evaluation?.decision?.verdict})`, data.trial_granted ? "ok" : "warn", data);
+    };
+  </script>
+</body>
+</html>

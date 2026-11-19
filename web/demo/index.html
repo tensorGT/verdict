@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdict — Visitor Intelligence Demo (Dev Mode)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; background: #0b0f17; color: #e5e7eb; }
+    .banner { background: #451a03; border: 1px solid #f59e0b; color: #fde68a; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    input, select, button { padding: 0.6rem 0.85rem; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #f9fafb; font-size: 0.95rem; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    pre { background: #030712; border: 1px solid #1f2937; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <h1>Verdict — Visitor Intelligence &amp; Anti-Abuse</h1>
+  <div class="banner">
+    <strong>DEV MODE PLAYGROUND:</strong> Running against local SQLite + In-Memory Cache (not meant for production).
+  </div>
+
+  <div class="card">
+    <h3>1. Client SDK Collection (<code>/v1/challenge</code> → <code>/v1/collect</code>)</h3>
+    <div class="row">
+      <button id="btnCollect">Collect Device Fingerprint</button>
+      <span id="collectStatus"></span>
+    </div>
+    <pre id="collectOut">Click "Collect Device Fingerprint" to run the Web SDK...</pre>
+  </div>
+
+  <div class="card">
+    <h3>2. Server-Side Decision (<code>/v1/events/{request_id}/verify</code>)</h3>
+    <div class="row" style="margin-bottom: 0.75rem;">
+      <input id="email" type="email" placeholder="e.g. user+1@gmail.com or test@mailinator.com" style="min-width: 280px;" />
+      <input id="extUser" type="text" placeholder="external_user_id (optional)" />
+      <select id="action">
+        <option value="trial_claim">trial_claim</option>
+        <option value="signup">signup</option>
+      </select>
+      <button id="btnVerify">Verify Decision</button>
+    </div>
+    <pre id="verifyOut">Collect a request_id first, then click "Verify Decision".</pre>
+  </div>
+
+  <script src="/sdk/verdict.js"></script>
+  <script>
+    let lastRequestId = "";
+
+    document.getElementById("btnCollect").onclick = async () => {
+      const status = document.getElementById("collectStatus");
+      status.textContent = "Collecting...";
+      try {
+        const res = await window.VerdictSDK.collect("");
+        lastRequestId = res.request_id;
+        status.textContent = `request_id: ${res.request_id}`;
+        document.getElementById("collectOut").textContent = JSON.stringify(res, null, 2);
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    };
+
+    document.getElementById("btnVerify").onclick = async () => {
+      if (!lastRequestId) {
+        alert("Run Step 1 first!");
+        return;
+      }
+      const res = await fetch(`/v1/events/${lastRequestId}/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": "sk_dev_secret"
+        },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          external_user_id: document.getElementById("extUser").value,
+          action: document.getElementById("action").value
+        })
+      });
+      const data = await res.json();
+      document.getElementById("verifyOut").textContent = JSON.stringify(data, null, 2);
+    };
+  </script>
+</body>
+</html>

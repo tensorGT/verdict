@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdict Admin — Granular Policy &amp; Live Activity</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem; background: #0b0f17; color: #e5e7eb; }
+    nav { display: flex; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid #1f2937; }
+    nav a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    nav a.active { color: #fff; border-bottom: 2px solid #3b82f6; padding-bottom: 0.25rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 1rem; }
+    input[type=number] { width: 85px; padding: 0.4rem; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #f9fafb; }
+    button { padding: 0.6rem 1.2rem; border-radius: 6px; border: none; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid #1f2937; }
+    .pill { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .allow { background: #064e3b; color: #a7f3d0; }
+    .deny_trial { background: #451a03; color: #fde68a; }
+    .challenge { background: #1e3a8a; color: #bfdbfe; }
+    .block { background: #450a0a; color: #fecaca; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/app/signup.html">Signup &amp; Free Trial</a>
+    <a href="/app/admin.html" class="active">Admin Dashboard</a>
+    <a href="/demo/">SDK Playground</a>
+  </nav>
+
+  <h1>Admin Policy &amp; Live Activity</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Decision Thresholds (Score 0–100)</h3>
+      <p style="color:#9ca3af; font-size:0.85rem;">Control who gets a trial, who must step-up, who loses free trials, and who is blocked from creating an account.</p>
+      <div class="row"><span>Challenge Threshold (Step-Up)</span><input id="thChallenge" type="number" min="0" max="100" /></div>
+      <div class="row"><span>Deny Free Trial Threshold</span><input id="thDenyTrial" type="number" min="0" max="100" /></div>
+      <div class="row"><span>Block Account Creation Threshold</span><input id="thBlock" type="number" min="0" max="100" /></div>
+      <button id="btnSavePolicy">Save Live Policy</button>
+      <span id="saveMsg" style="margin-left:0.75rem; color:#34d399;"></span>
+    </div>
+
+    <div class="card">
+      <h3>Granular Rule Weights</h3>
+      <div id="weightsList"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Live Activity Stream (Logged to <code>tmp-activity.jsonl</code>)</h3>
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Event</th><th>Email</th><th>Visitor ID</th><th>Score</th><th>Verdict</th><th>Trial</th><th>Detail</th></tr>
+      </thead>
+      <tbody id="logsBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let currentPolicy = {};
+
+    async function loadPolicy() {
+      const res = await fetch("/v1/admin/policy");
+      currentPolicy = await res.json();
+      document.getElementById("thChallenge").value = currentPolicy.challenge_threshold;
+      document.getElementById("thDenyTrial").value = currentPolicy.deny_trial_threshold;
+      document.getElementById("thBlock").value = currentPolicy.block_threshold;
+
+      const list = document.getElementById("weightsList");
+      list.innerHTML = "";
+      for (const [rule, weight] of Object.entries(currentPolicy.weights || {})) {
+        const div = document.createElement("div");
+        div.className = "row";
+        div.innerHTML = `<code>${rule}</code><input type="number" data-rule="${rule}" value="${weight}" min="0" max="100" />`;
+        list.appendChild(div);
+      }
+    }
+
+    document.getElementById("btnSavePolicy").onclick = async () => {
+      currentPolicy.challenge_threshold = Number(document.getElementById("thChallenge").value);
+      currentPolicy.deny_trial_threshold = Number(document.getElementById("thDenyTrial").value);
+      currentPolicy.block_threshold = Number(document.getElementById("thBlock").value);
+      document.querySelectorAll("#weightsList input").forEach((inp) => {
+        currentPolicy.weights[inp.dataset.rule] = Number(inp.value);
+      });
+
+      const res = await fetch("/v1/admin/policy", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentPolicy)
+      });
+      if (res.ok) {
+        document.getElementById("saveMsg").textContent = "Saved!";
+        setTimeout(() => (document.getElementById("saveMsg").textContent = ""), 2500);
+      }
+    };
+
+    function renderRow(e) {
+      const tr = document.createElement("tr");
+      const vClass = e.verdict || "allow";
+      tr.innerHTML = `
+        <td>${(e.timestamp || "").slice(11, 19)}</td>
+        <td><code>${e.event}</code></td>
+        <td>${e.email || "-"}</td>
+        <td><code>${e.visitor_id || "-"}</code></td>
+        <td><strong>${e.risk_score ?? 0}</strong></td>
+        <td><span class="pill ${vClass}">${e.verdict || "-"}</span></td>
+        <td>${e.trial_granted ? "YES" : "NO"}</td>
+        <td>${e.detail || ""}</td>
+      `;
+      return tr;
+    }
+
+    async function loadLogs() {
+      const res = await fetch("/v1/admin/logs");
+      const logs = await res.json();
+      const body = document.getElementById("logsBody");
+      body.innerHTML = "";
+      logs.forEach((e) => body.appendChild(renderRow(e)));
+    }
+
+    const sse = new EventSource("/v1/stream");
+    sse.onmessage = (msg) => {
+      const e = JSON.parse(msg.data);
+      const body = document.getElementById("logsBody");
+      body.prepend(renderRow(e));
+    };
+
+    loadPolicy();
+    loadLogs();
+  </script>
+</body>
+</html>
