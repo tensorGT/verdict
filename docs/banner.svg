@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="16" fill="url(#bg)"/>
+  <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+    <line x1="0" y1="60" x2="960" y2="60"/>
+    <line x1="0" y1="120" x2="960" y2="120"/>
+    <line x1="0" y1="180" x2="960" y2="180"/>
+    <line x1="240" y1="0" x2="240" y2="240"/>
+    <line x1="480" y1="0" x2="480" y2="240"/>
+    <line x1="720" y1="0" x2="720" y2="240"/>
+  </g>
+  <!-- Shield + Fingerprint Emblem -->
+  <g transform="translate(80, 52)">
+    <path d="M64 4 L118 24 V68 C118 104 92 128 64 138 C36 128 10 104 10 68 V24 Z" fill="#0b1120" stroke="url(#accent)" stroke-width="3.5"/>
+    <path d="M40 68 C40 50 51 38 64 38 C77 38 88 50 88 68" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M48 76 C48 58 55 48 64 48 C73 48 80 58 80 76 C80 90 73 102 64 108" fill="none" stroke="#818cf8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M56 82 C56 68 60 58 64 58 C68 58 72 68 72 82 C72 94 64 104 58 112" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="64" cy="74" r="3" fill="#38bdf8"/>
+  </g>
+  <!-- Title & Subtitle -->
+  <text x="235" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" fill="#f8fafc" letter-spacing="-1">VERDICT</text>
+  <text x="237" y="138" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" fill="#94a3b8">Open-Source Visitor Intelligence, Device Fingerprinting &amp; Anti-Trial-Abuse Engine</text>
+  <!-- Pills -->
+  <g transform="translate(237, 160)" font-family="monospace" font-size="12" font-weight="700">
+    <rect x="0" y="0" width="94" height="26" rx="13" fill="#0c4a6e" stroke="#38bdf8"/>
+    <text x="47" y="17" text-anchor="middle" fill="#bae6fd">Go + gRPC</text>
+    <rect x="106" y="0" width="124" height="26" rx="13" fill="#1e1b4b" stroke="#818cf8"/>
+    <text x="168" y="17" text-anchor="middle" fill="#c7d2fe">SimHash / LSH</text>
+    <rect x="242" y="0" width="136" height="26" rx="13" fill="#3b0764" stroke="#c084fc"/>
+    <text x="310" y="17" text-anchor="middle" fill="#e9d5ff">Auth-Agnostic</text>
+    <rect x="390" y="0" width="140" height="26" rx="13" fill="#064e3b" stroke="#34d399"/>
+    <text x="460" y="17" text-anchor="middle" fill="#a7f3d0">Dev &amp; Prod Mode</text>
+  </g>
+</svg>
